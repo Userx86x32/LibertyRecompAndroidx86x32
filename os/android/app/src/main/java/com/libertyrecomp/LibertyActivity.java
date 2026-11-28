@@ -244,6 +244,10 @@ public class LibertyActivity extends SDLActivity {
         arguments.add("--gta4_native_environment_reflection_interval=" + environment);
     }
 
+    private static boolean isSnapdragon8Gen3() {
+        return Build.VERSION.SDK_INT >= 31 && "SM8650".equalsIgnoreCase(Build.SOC_MODEL);
+    }
+
     /**
      * The first-launch args.txt for this device: "default_args_SOC.txt" when
      * the APK has one for the phone's chip (the SoC model in lower case, e.g.
@@ -282,8 +286,11 @@ public class LibertyActivity extends SDLActivity {
         setenv("REX_RESOURCES_DIR", resources.getAbsolutePath());
         // Turnip's GMEM (tiled) mode loses ~15% on this renderer's many small
         // passes and resolves; direct system-memory rendering is faster on the
-        // Adreno 650. env.txt may override it.
-        setenv("TU_DEBUG", "sysmem");
+        // Adreno 650. On the Snapdragon 8 Gen 3 (Adreno 750) letting Turnip
+        // choose per pass ran smoothest in owner testing (2026-11-28; the
+        // bundled driver beat PurpleVK and the system driver there). env.txt
+        // may override either.
+        setenv("TU_DEBUG", isSnapdragon8Gen3() ? "" : "sysmem");
         applyEnvironmentFile(new File(dataRoot, "env.txt"));
         File argsFile = new File(dataRoot, "args.txt");
         if (!argsFile.isFile()) {

@@ -28,12 +28,12 @@ echo   lrtest stop / play / restart   close the game / start it / both
 echo.
 echo   lrtest baseline     test step 1: bundled Turnip, no env.txt, test lines removed
 echo   lrtest shadow1      shadow range 1.0 (if step 1 is clearly below 60)
-echo   lrtest shadow2      shadow range 2.0 (the S24+ default) again
+echo   lrtest shadow2      shadow range 2.0 (longer detailed shadows, more CPU heat)
 echo   lrtest drivers      list imported drivers (import them on the launcher first)
 echo   lrtest driver NAME  test step 3: use the imported driver NAME
 echo   lrtest turnip       back to the bundled Turnip driver
-echo   lrtest gmem         test step 4: create env.txt with TU_DEBUG=
-echo   lrtest nogmem       undo step 4: delete env.txt
+echo   lrtest gmem         tiled render path: env.txt with TU_DEBUG= (S24+ default)
+echo   lrtest nogmem       direct render path: env.txt with TU_DEBUG=sysmem
 echo   lrtest system       test step 5: the phone's own Qualcomm driver
 echo   lrtest shaderon     step 5 extra: draw the shader skipped under Turnip
 echo   lrtest shaderoff    undo shaderon (always do this before going back to Turnip)
@@ -68,7 +68,7 @@ echo == Battery (temperature in tenths of a degree C: 350 = 35.0 C)
 echo == driver.txt (which Vulkan driver)
 %ADB% shell "cat %F%/driver.txt 2>/dev/null || echo '(no file: bundled Turnip)'"
 echo == env.txt (driver environment)
-%ADB% shell "cat %F%/env.txt 2>/dev/null || echo '(no file: the app default TU_DEBUG=sysmem)'"
+%ADB% shell "cat %F%/env.txt 2>/dev/null || echo '(no file: the app default)'"
 echo == Test lines in args.txt
 %ADB% shell "grep -E '^--gta4_(shadow_distance_scale|native_skip_pixel_shaders)=' %F%/args.txt 2>/dev/null || echo '(none)'"
 goto end
@@ -165,7 +165,7 @@ call :needargs || goto end
 %ADB% shell "echo turnip > %F%/driver.txt; rm -f %F%/env.txt"
 %ADB% shell "sed -i '/^--gta4_native_skip_pixel_shaders=/d' %F%/args.txt"
 echo Baseline: bundled Turnip, no env.txt, no shader line. Shadow range left as it is
-echo (run "lrtest shadow2" for the S24+ default). Now: lrtest restart
+echo (lrtest shadow1 / shadow2 to change it). Now: lrtest restart
 goto end
 
 :shadow1
@@ -226,8 +226,8 @@ goto end
 :nogmem
 call :needphone || goto end
 %ADB% shell am force-stop %PKG%
-%ADB% shell "rm -f %F%/env.txt"
-echo env.txt removed (back to the app default, direct rendering). Now: lrtest restart
+%ADB% shell "printf '%%s\n' '# Direct (sysmem) rendering for every pass.' 'TU_DEBUG=sysmem' > %F%/env.txt"
+echo env.txt written (TU_DEBUG=sysmem : direct rendering). Now: lrtest restart
 goto end
 
 :shaderon

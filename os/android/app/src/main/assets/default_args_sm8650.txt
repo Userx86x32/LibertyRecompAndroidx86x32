@@ -10,11 +10,11 @@
 # launch.
 --gta4_dynamic_draw_distance=true
 --gta4_dynamic_draw_distance_min=0.80
-# Sun shadows reach twice as far as on the console (the desktop default), so
-# the detailed shadow under bridges and elevated tracks no longer appears only
-# when you are almost beneath them. It adds shadow draws, which cost CPU time:
-# the first line to set back to 1.0 if 60 FPS does not hold.
---gta4_shadow_distance_scale=2.0
+# Sun shadow range: 1.0 is the console's. 2.0 (the desktop default) makes the
+# detailed shadow under bridges and elevated tracks appear earlier, but adds
+# shadow draws: on an S24+ (2026-11-28) it pushed the CPU sensors past 80 C
+# and the 1.0 picture was judged good enough.
+--gta4_shadow_distance_scale=1.0
 --gta4_reflection_capture_distance=near
 # Traffic and pedestrians cost CPU time per frame. 0.4 is the handheld value;
 # the console's is 1.0.
