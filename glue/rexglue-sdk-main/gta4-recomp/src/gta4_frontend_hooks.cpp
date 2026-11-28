@@ -1652,9 +1652,29 @@ void ChangeSetting(const Setting& source, int32_t delta) {
   bool restart_required = setting.restart_required;
   if (setting.binding == SettingBinding::kAntiAliasing) {
     using rex::graphics::gta4_native::AntiAliasingApplyResult;
+    // SSAA renders the scene at a multiple of the output size and cannot be
+    // combined with FSR 1, which renders below it. The policy rejected SSAA
+    // while FSR 1 was selected, and stepping through the choices then stopped
+    // at the first SSAA entry, so SSAA looked missing from the menu. Picking
+    // an SSAA mode now switches the upscaler back to Native; both apply at
+    // the next start.
+    bool switched_upscaler = false;
+    if (const auto parsed = rex::graphics::gta4_native::ParseAntiAliasingMode(choice.value);
+        parsed && rex::graphics::gta4_native::UsesSceneSupersampling(*parsed) &&
+        rex::cvar::GetFlagByName("gta4_native_upscaler") == "fsr1") {
+      if (!rex::cvar::SetFlagByName("gta4_native_upscaler", "native")) {
+        REXLOG_ERROR("GTA IV Advanced Graphics: could not switch the upscaler to Native for {}",
+                     choice.value);
+        return;
+      }
+      switched_upscaler = true;
+      REXLOG_INFO("GTA IV Advanced Graphics: {} selected; upscaler switched from FSR 1 to Native",
+                  choice.value);
+    }
     const AntiAliasingApplyResult result =
         rex::graphics::gta4_native::SetConfiguredAntiAliasingMode(choice.value);
     if (result == AntiAliasingApplyResult::kRejected) {
+      if (switched_upscaler) rex::cvar::SetFlagByName("gta4_native_upscaler", "fsr1");
       REXLOG_ERROR("GTA IV Advanced Graphics: rejected {}={}", setting.cvar, choice.value);
       return;
     }
