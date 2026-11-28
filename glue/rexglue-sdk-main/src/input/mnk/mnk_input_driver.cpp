@@ -14,6 +14,7 @@
 #include <rex/input/input.h>
 #include <rex/input/input_trace.h>
 #include <rex/logging.h>
+#include <rex/platform.h>
 #include <rex/ui/keybinds.h>
 #include <rex/ui/virtual_key.h>
 #include <rex/ui/window.h>
@@ -35,6 +36,14 @@ REXCVAR_DEFINE_DOUBLE(mnk_sensitivity, 1.0, "Input", "Native mouse sensitivity")
 REXCVAR_DEFINE_DOUBLE(mnk_trackpad_sensitivity, 1.0, "Input", "Native trackpad sensitivity")
     .range(0.01, 10.0);
 REXCVAR_DEFINE_BOOL(mnk_invert_y, false, "Input", "Invert native mouse Y axis");
+// Capturing the pointer hides the cursor and keeps it inside the game. In a
+// Samsung DeX (desktop) window that also kept the cursor from the window's
+// own minimize and close buttons, and from the rest of the desktop, until the
+// phone screen was touched. Android plays with a gamepad or touch, so it does
+// not capture by default; turn it on to aim with a mouse.
+REXCVAR_DEFINE_BOOL(mnk_capture_pointer, !REX_PLATFORM_ANDROID, "Input",
+                    "Capture the mouse pointer while the game window is focused (mouse look). "
+                    "Off on Android so the cursor can still reach the window controls in DeX");
 
 REXCVAR_DEFINE_STRING(keybind_a, "Space", "Input/Keybinds/Controller", "A button");
 REXCVAR_DEFINE_STRING(keybind_b, "Shift", "Input/Keybinds/Controller", "B button");
@@ -566,7 +575,8 @@ void MnkInputDriver::UpdateMouseCapture() {
   bool currently_captured = false;
   {
     std::lock_guard lock(state_mutex_);
-    should_capture = IsEnabled() && has_focus_ && is_active();
+    should_capture =
+        IsEnabled() && has_focus_ && is_active() && REXCVAR_GET(mnk_capture_pointer);
     currently_captured = mouse_captured_;
   }
 
