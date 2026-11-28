@@ -119,8 +119,8 @@ REXCVAR_DEFINE_STRING(gta4_present_mode, "vsync", "GTA IV/Graphics/Display",
 // LIBERTY_ANDROID_SM8650 (build_native.sh, ANDROID_CPU=sm8650): defaults for a
 // Snapdragon 8 Gen 3 / Adreno 750 phone. Its GPU has headroom the Adreno 650
 // defaults leave unused and the CPU is what limits the frame rate, so the
-// defaults that cost only GPU time are raised (60 FPS cap, SMAA, 512 shadow
-// base, 16x anisotropic filtering in core/options.cpp); those that cost CPU
+// defaults that cost only GPU time are raised (60 FPS cap, MSAA 4x + SMAA,
+// 512 shadow base, 16x anisotropic filtering in core/options.cpp); those that cost CPU
 // time (population, draw distance) stay as they are. All of them remain
 // choices in the Display menu.
 #if defined(LIBERTY_ANDROID_SM8650)
@@ -201,7 +201,11 @@ REXCVAR_DEFINE_STRING(gta4_reflection_capture_distance, "original",
                       "Exterior environment capture distance: near (20), original (40), extended (60), or "
                       "far (80)")
     .allowed({"near", "original", "extended", "far"});
-REXCVAR_DEFINE_STRING(gta4_native_anti_aliasing, LIBERTY_ANDROID_DEFAULT("fxaa", "smaa", "smaa"),
+// S24+: four-sample MSAA plus SMAA. Owner testing (2026-11-28) found it the
+// best looking and steadiest; SSAA 2x made the frame rate uneven. MSAA is
+// cheap on the Adreno 750 with Turnip's tiled rendering, where the samples
+// are resolved on chip.
+REXCVAR_DEFINE_STRING(gta4_native_anti_aliasing, LIBERTY_ANDROID_DEFAULT("fxaa", "msaa4x_smaa", "smaa"),
                       "GTA IV/Graphics/Anti-Aliasing",
                       "Anti-aliasing: off, fxaa, smaa, deferred MSAA, or even-factor SSAA")
     // `spatial` remains loadable as a deprecated compatibility alias. It is
